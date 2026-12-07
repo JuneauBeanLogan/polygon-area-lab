@@ -1,0 +1,502 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Polygon Area Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: graph-paper workbench. Big board on the left for the projector, a worked-math notebook column on the right, demos as tabs across the top. */
+:root{
+  --paper:#F3F6FB; --board:#FFFFFF; --grid:#D5E0EF; --grid-strong:#9FB4D3;
+  --ink:#15203A; --muted:#56678A; --line:#DCE4F0; --chip:#E7EDF7;
+  --hero:#D8392E; --p1:#2B6BD9; --p2:#D99A00; --p3:#14946A; --p4:#8448D6; --minus:#D8392E;
+  --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body:"Lexend", "Segoe UI", system-ui, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0D1424; --board:#121B2E; --grid:#22304B; --grid-strong:#3A4E74;
+  --ink:#E8EEF8; --muted:#9DAECB; --line:#26344F; --chip:#1B2741;
+  --hero:#FF6A5C; --p1:#6EA3FF; --p2:#FFC63A; --p3:#3BD39A; --p4:#B88BFF; --minus:#FF6A5C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0D1424; --board:#121B2E; --grid:#22304B; --grid-strong:#3A4E74;
+  --ink:#E8EEF8; --muted:#9DAECB; --line:#26344F; --chip:#1B2741;
+  --hero:#FF6A5C; --p1:#6EA3FF; --p2:#FFC63A; --p3:#3BD39A; --p4:#B88BFF; --minus:#FF6A5C; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--hero);font-weight:600}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:2px 0 0;text-wrap:balance}
+nav{display:flex;flex-wrap:wrap;gap:6px;background:var(--chip);padding:5px;border-radius:12px}
+nav button{font:500 15px var(--body);color:var(--muted);background:transparent;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--board);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+button:focus-visible{outline:3px solid var(--p1);outline-offset:2px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:880px){.stage{grid-template-columns:minmax(0,1fr)}}
+.board{background:var(--board);border:1px solid var(--line);border-radius:14px;padding:6px}
+.board svg{display:block;width:100%;height:auto;max-height:74vh;touch-action:manipulation}
+.board svg.drag{touch-action:none;cursor:crosshair}
+.panel{display:grid;gap:14px;min-width:0}
+.panel h2{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1;margin:0;text-wrap:balance}
+.panel p{margin:0;color:var(--muted)}
+.src{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px var(--body);border:1.5px solid var(--line);background:var(--board);color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--board)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:600 15px var(--body);border-radius:10px;padding:10px 16px;cursor:pointer;border:1.5px solid var(--line);background:var(--board);color:var(--ink)}
+.btn.primary{background:var(--hero);border-color:var(--hero);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+
+.work{list-style:none;margin:0;padding:14px 16px;display:grid;gap:8px;background:var(--board);border:1px solid var(--line);border-radius:12px;font-family:var(--mono);font-size:17px;min-height:64px}
+.work li{display:flex;gap:10px;align-items:baseline;animation:pop .35s ease-out}
+.work .sw{flex:none;width:14px;height:14px;border-radius:4px;transform:translateY(2px)}
+.work .minus{color:var(--minus)}
+.work .empty{color:var(--muted);font-family:var(--body);font-size:15px}
+.work b{font-weight:700}
+.total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:18px;border-top:2px dashed var(--line);padding-top:10px;margin-top:4px}
+.big{font-family:var(--display);font-weight:800;font-size:44px;line-height:1;color:var(--hero);font-variant-numeric:tabular-nums}
+.ask{border-left:4px solid var(--p2);background:var(--chip);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15px}
+.ask strong{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.ask em{font-style:normal;color:var(--ink)}
+.kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--muted)}
+.step{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout{background:var(--board);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px;font-family:var(--mono);font-size:17px}
+.readout .lbl{font-family:var(--body);font-size:13px;color:var(--muted)}
+.trail{display:flex;flex-wrap:wrap;gap:6px}
+.trail span{font-family:var(--mono);font-size:13px;background:var(--chip);border-radius:6px;padding:3px 8px}
+.warn{color:var(--minus);font-weight:500}
+
+/* SVG */
+.grid line{stroke:var(--grid);stroke-width:1.2}
+.grid-frame{fill:none;stroke:var(--grid-strong);stroke-width:2}
+.hatch-bg{fill:var(--board)}
+.hatch-line{stroke:var(--minus);stroke-width:3;stroke-opacity:.7}
+.pc{stroke-width:3;stroke-linejoin:round;fill-opacity:.32}
+.pc.p1{fill:var(--p1);stroke:var(--p1)} .pc.p2{fill:var(--p2);stroke:var(--p2)}
+.pc.p3{fill:var(--p3);stroke:var(--p3)} .pc.p4{fill:var(--p4);stroke:var(--p4)}
+.pc.minus{stroke:var(--minus);fill-opacity:1}
+.pc.rect{fill:var(--chip);stroke:var(--ink);stroke-dasharray:8 6;fill-opacity:1}
+.pc.ghost{fill:var(--muted);stroke:var(--muted);fill-opacity:.14;stroke-dasharray:6 6}
+.pc.solid{fill:var(--board);fill-opacity:1;stroke:none}
+.new{animation:pop .4s ease-out;transform-box:fill-box;transform-origin:center}
+.logo-fill{fill:var(--chip);stroke:none}
+.outline{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+.split{stroke:var(--ink);stroke-width:3;stroke-dasharray:10 8}
+.piece-label{font:700 20px var(--body);fill:var(--ink)}
+.dim-line{stroke:var(--ink);stroke-width:2;stroke-dasharray:5 5}
+.dim-dot{fill:var(--ink)}
+.pill rect{fill:var(--ink)}
+.pill text{font:700 17px var(--mono);fill:var(--board)}
+.ext-line{stroke:var(--muted);stroke-width:2;stroke-dasharray:4 6}
+.ra{fill:none;stroke:var(--ink);stroke-width:2}
+.handle{fill:var(--hero);stroke:var(--board);stroke-width:4;cursor:grab}
+.vtx{fill:var(--ink)}
+.vtx.first{fill:var(--hero)}
+.preview{stroke:var(--muted);stroke-width:2.5;stroke-dasharray:6 6}
+.openline{fill:none;stroke:var(--p1);stroke-width:3.5;stroke-linejoin:round}
+@keyframes pop{from{opacity:.2;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.new,.work li{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Lesson 2 · Session 3 · Finding the Area of a Polygon</div>
+      <h1>Polygon Area Lab</h1>
+    </div>
+    <nav role="tablist" aria-label="Demos">
+      <button role="tab" data-tab="logo" id="tab-logo">Superhero logo</button>
+      <button role="tab" data-tab="slide" id="tab-slide">Triangle slide</button>
+      <button role="tab" data-tab="build" id="tab-build">Build a polygon</button>
+      <button role="tab" data-tab="challenge" id="tab-challenge">Challenge</button>
+    </nav>
+  </header>
+
+  <!-- 1. LOGO -->
+  <section class="stage" data-view="logo">
+    <div class="board"><svg id="logoSvg" role="img" aria-label="The superhero logo on 1-inch grid paper"></svg></div>
+    <div class="panel">
+      <div>
+        <div class="src" id="logoSrc"></div>
+        <h2 id="logoName"></h2>
+      </div>
+      <div class="chips" id="logoChips" role="group" aria-label="Strategy"></div>
+      <div class="row">
+        <button class="btn" id="logoBack">Back</button>
+        <button class="btn primary" id="logoNext">Next step</button>
+        <button class="btn" id="logoAll">Show all</button>
+        <button class="btn" id="logoReset">Reset</button>
+      </div>
+      <div class="step" id="logoStep"></div>
+      <ul class="work" id="logoWork"></ul>
+      <div class="ask"><strong>Ask</strong><em id="logoAsk"></em></div>
+      <p style="font-size:13px">A costume designer draws a logo plan on 1-inch grid paper. What is the area of the logo? Presenting tip: <span class="kbd">→</span> or <span class="kbd">space</span> for the next step, <span class="kbd">←</span> to go back.</p>
+    </div>
+  </section>
+
+  <!-- 2. TRIANGLE SLIDE -->
+  <section class="stage" data-view="slide" hidden>
+    <div class="board"><svg id="slideSvg" class="drag" role="img" aria-label="A triangle with a draggable top corner"></svg></div>
+    <div class="panel">
+      <div>
+        <div class="src">Why ½ × base × height works</div>
+        <h2>Slide the top corner. Does the area change?</h2>
+      </div>
+      <p>Drag the red dot on top to slide the corner left and right. Drag the red dot on the base to make it longer or shorter.</p>
+      <div class="chips">
+        <button class="chip" id="lockBtn" aria-pressed="true">Keep height the same</button>
+        <button class="chip" id="paraBtn" aria-pressed="false">Show the parallelogram</button>
+      </div>
+      <div class="readout">
+        <span class="lbl">Triangle</span>
+        <div id="slideTri"></div>
+        <div id="slidePara" hidden></div>
+      </div>
+      <div>
+        <div class="src" style="margin-bottom:6px">Areas we've seen</div>
+        <div class="trail" id="slideTrail"></div>
+      </div>
+      <div class="ask"><strong>Ask</strong><em>The triangle looks so different. Why is the area still the same?</em></div>
+    </div>
+  </section>
+
+  <!-- 3. BUILD -->
+  <section class="stage" data-view="build" hidden>
+    <div class="board"><svg id="buildSvg" class="drag" role="img" aria-label="Grid for drawing your own polygon"></svg></div>
+    <div class="panel">
+      <div>
+        <div class="src">Draw your own</div>
+        <h2>Build a polygon</h2>
+      </div>
+      <p id="buildHelp"></p>
+      <div class="row">
+        <button class="btn primary" id="buildReveal">Reveal area</button>
+        <button class="btn" id="buildRect">Show rectangle around it</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="buildUndo">Undo</button>
+        <button class="btn" id="buildClear">Clear</button>
+        <button class="btn" id="buildLogo">Load the logo</button>
+      </div>
+      <div class="readout" id="buildOut"></div>
+      <div class="ask"><strong>Ask</strong><em>Before we reveal it: how would you split this shape into triangles, rectangles, or parallelograms?</em></div>
+    </div>
+  </section>
+
+  <!-- 4. CHALLENGE -->
+  <section class="stage" data-view="challenge" hidden>
+    <div class="board"><svg id="chalSvg" role="img" aria-label="A random polygon to find the area of"></svg></div>
+    <div class="panel">
+      <div>
+        <div class="src">Your turn · each square is 1 inch</div>
+        <h2>What is the area of this shape?</h2>
+      </div>
+      <p>Solve it on your whiteboard first. Then step through the hints to check.</p>
+      <div class="row">
+        <button class="btn primary" id="chalNext">Hint: draw a rectangle</button>
+        <button class="btn" id="chalNew">New shape</button>
+      </div>
+      <ul class="work" id="chalWork"></ul>
+      <div class="ask"><strong>Ask</strong><em>Would adding pieces be faster than subtracting for this shape? Why?</em></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+function E(tag,attrs={},parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n;}
+function fmt(n){const w=Math.floor(n+1e-9),f=n-w;if(Math.abs(f)<1e-9)return String(w);if(Math.abs(f-.5)<1e-9)return (w?w:'')+'½';return n.toFixed(2);}
+function area(pts){let s=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+
+function makeBoard(svg,W,H,s=56){
+  const pad=30;
+  svg.setAttribute('viewBox',`0 0 ${W*s+2*pad} ${H*s+2*pad}`);
+  svg.innerHTML='';
+  const defs=E('defs',{},svg);
+  const pat=E('pattern',{id:svg.id+'-hatch',patternUnits:'userSpaceOnUse',width:12,height:12,patternTransform:'rotate(45)'},defs);
+  E('rect',{width:12,height:12,class:'hatch-bg'},pat);
+  E('line',{x1:0,y1:0,x2:0,y2:12,class:'hatch-line'},pat);
+  const X=x=>pad+x*s,Y=y=>pad+(H-y)*s;
+  const g=E('g',{class:'grid'},svg);
+  for(let i=0;i<=W;i++)E('line',{x1:X(i),y1:Y(0),x2:X(i),y2:Y(H)},g);
+  for(let j=0;j<=H;j++)E('line',{x1:X(0),y1:Y(j),x2:X(W),y2:Y(j)},g);
+  E('rect',{x:X(0),y:Y(H),width:W*s,height:H*s,class:'grid-frame'},g);
+  const layer=E('g',{},svg);
+  const b={svg,W,H,X,Y,layer,hatch:`url(#${svg.id}-hatch)`,
+    P:pts=>pts.map(p=>X(p[0])+','+Y(p[1])).join(' '),
+    clear(){layer.innerHTML='';},
+    poly(pts,cls,extra={}){return E('polygon',{points:b.P(pts),class:cls,...extra},layer);},
+    polyline(pts,cls){return E('polyline',{points:b.P(pts),class:cls},layer);},
+    line(a,c,cls){return E('line',{x1:X(a[0]),y1:Y(a[1]),x2:X(c[0]),y2:Y(c[1]),class:cls},layer);},
+    text(x,y,str,cls='piece-label'){const t=E('text',{x:X(x),y:Y(y),class:cls,'text-anchor':'middle','dominant-baseline':'central'},layer);t.textContent=str;return t;},
+    pill(x,y,str){const gg=E('g',{class:'pill'},layer);const w=Math.max(30,11*String(str).length+18);E('rect',{x:X(x)-w/2,y:Y(y)-14,width:w,height:28,rx:14},gg);const t=E('text',{x:X(x),y:Y(y)+1,'text-anchor':'middle','dominant-baseline':'central'},gg);t.textContent=str;},
+    dim(a,c,str,off=[0,0]){b.line(a,c,'dim-line');E('circle',{cx:X(a[0]),cy:Y(a[1]),r:4.5,class:'dim-dot'},layer);E('circle',{cx:X(c[0]),cy:Y(c[1]),r:4.5,class:'dim-dot'},layer);b.pill((a[0]+c[0])/2+off[0],(a[1]+c[1])/2+off[1],str);},
+    dot(p,cls,r=7){return E('circle',{cx:X(p[0]),cy:Y(p[1]),r,class:cls},layer);},
+    units(evt){const pt=svg.createSVGPoint();pt.x=evt.clientX;pt.y=evt.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [(q.x-pad)/s,H-(q.y-pad)/s];}
+  };
+  return b;
+}
+const centroid=pts=>[pts.reduce((s,p)=>s+p[0],0)/pts.length,pts.reduce((s,p)=>s+p[1],0)/pts.length];
+const swatch=c=>`<span class="sw" style="background:var(--${c});${c==='minus'?'':'opacity:.75'}"></span>`;
+
+/* ---------------- 1. Superhero logo ---------------- */
+const LOGO=[[2,6],[6,6],[7,4],[4,1],[1,4]];
+const STRATS=[
+ {key:'A',src:'Sample A · student work',name:'Split it into three triangles',ask:'Into what shapes did you decompose the logo? Why did you choose those shapes?',
+  steps:[
+   {pieces:[{pts:[[1,4],[7,4],[4,1]],c:'p1',label:'T1'}],dims:[[[1,4],[7,4],'b = 6',[0,.45]],[[4,4],[4,1],'h = 3',[.7,0]]],eq:'Triangle 1: ½ × 6 × 3 = <b>9</b>',c:'p1'},
+   {pieces:[{pts:[[1,4],[7,4],[6,6]],c:'p2',label:'T2'}],dims:[[[1,4],[7,4],'b = 6',[0,-.45]],[[6,4],[6,6],'h = 2',[.75,0]]],eq:'Triangle 2: ½ × 6 × 2 = <b>6</b>',c:'p2'},
+   {pieces:[{pts:[[1,4],[6,6],[2,6]],c:'p3',label:'T3'}],dims:[[[2,6],[6,6],'b = 4',[0,.45]],[[1,4],[1,6],'h = 2',[-.75,0]]],eq:'Triangle 3: ½ × 4 × 2 = <b>4</b>',c:'p3'}],
+  total:'9 + 6 + 4 = '},
+ {key:'B',src:'Model It · addition',name:'Two triangles and a parallelogram',ask:'Why do you add to find the area of the logo?',
+  steps:[
+   {pieces:[{pts:[[1,4],[7,4],[4,1]],c:'p1',label:'Large'}],dims:[[[1,4],[7,4],'b = 6',[0,.45]],[[4,4],[4,1],'h = 3',[.7,0]]],eq:'Large triangle: ½ × 6 × 3 = <b>9</b>',c:'p1'},
+   {pieces:[{pts:[[1,4],[5,4],[6,6],[2,6]],c:'p4',label:'P'}],dims:[[[1,4],[5,4],'b = 4',[0,-.45]],[[2,4],[2,6],'h = 2',[.65,.25]]],eq:'Parallelogram: 4 × 2 = <b>8</b>',c:'p4'},
+   {pieces:[{pts:[[5,4],[7,4],[6,6]],c:'p2',label:'Small'}],dims:[[[5,4],[7,4],'b = 2',[0,-.45]],[[6,4],[6,6],'h = 2',[.85,.3]]],eq:'Small triangle: ½ × 2 × 2 = <b>2</b>',c:'p2'}],
+  total:'9 + 8 + 2 = '},
+ {key:'C',src:'Sample B · student work',name:'Find half, then double it',ask:'Why can we find the area of half the logo and then double it?',
+  steps:[
+   {split:true,pieces:[],dims:[],eq:'Cut along the line of symmetry. Find the left half.',c:'ink',plain:true},
+   {pieces:[{pts:[[1,4],[4,4],[4,1]],c:'p1',label:'T1'}],dims:[[[1,4],[4,4],'3',[0,.45]],[[4,4],[4,1],'3',[.55,0]]],eq:'Triangle 1: ½ × 3 × 3 = <b>4½</b>',c:'p1'},
+   {pieces:[{pts:[[2,4],[4,4],[4,6],[2,6]],c:'p3',label:'S'}],dims:[[[2,6],[4,6],'2',[0,.45]],[[4,4],[4,6],'2',[.55,0]]],eq:'Square: 2 × 2 = <b>4</b>',c:'p3'},
+   {pieces:[{pts:[[1,4],[2,4],[2,6]],c:'p2',label:'T2'}],dims:[[[1,4],[2,4],'1',[0,-.45]],[[1,4],[1,6],'2',[-.6,0]]],eq:'Triangle 2: ½ × 1 × 2 = <b>1</b>',c:'p2'},
+   {pieces:[{pts:[[4,4],[7,4],[4,1]],c:'ghost'},{pts:[[4,4],[6,4],[6,6],[4,6]],c:'ghost'},{pts:[[6,4],[7,4],[6,6]],c:'ghost'}],dims:[],eq:'Left half: 4½ + 4 + 1 = <b>9½</b>',c:'muted'}],
+  total:'2 × 9½ = '},
+ {key:'D',src:'Model It · subtraction',name:'Rectangle minus the corners',ask:'Why are the areas of the large and small triangles multiplied by 2?',
+  steps:[
+   {pieces:[{pts:[[1,1],[7,1],[7,6],[1,6]],c:'rect'}],dims:[[[1,1],[7,1],'6',[0,-.45]],[[7,1],[7,6],'5',[.55,0]]],eq:'Rectangle: 6 × 5 = <b>30</b>',c:'ink'},
+   {pieces:[{pts:[[1,1],[4,1],[1,4]],c:'minus'}],dims:[[[1,1],[4,1],'3',[0,-.45]],[[1,1],[1,4],'3',[-.55,0]]],eq:'− corner: ½ × 3 × 3 = <b>4½</b>',c:'minus',minus:true},
+   {pieces:[{pts:[[4,1],[7,1],[7,4]],c:'minus'}],dims:[[[4,1],[7,1],'3',[0,-.45]],[[7,1],[7,4],'3',[.55,0]]],eq:'− corner: ½ × 3 × 3 = <b>4½</b>',c:'minus',minus:true},
+   {pieces:[{pts:[[1,4],[1,6],[2,6]],c:'minus'}],dims:[[[1,6],[2,6],'1',[0,.45]],[[1,4],[1,6],'2',[-.55,0]]],eq:'− corner: ½ × 1 × 2 = <b>1</b>',c:'minus',minus:true},
+   {pieces:[{pts:[[6,6],[7,6],[7,4]],c:'minus'}],dims:[[[6,6],[7,6],'1',[0,.45]],[[7,4],[7,6],'2',[.55,0]]],eq:'− corner: ½ × 1 × 2 = <b>1</b>',c:'minus',minus:true}],
+  total:'30 − 2(4½) − 2(1) = 30 − 9 − 2 = '}
+];
+const lb=makeBoard($('#logoSvg'),8,7);
+let strat=0,shown=0;
+function renderLogo(fresh){
+  const S=STRATS[strat];lb.clear();
+  lb.poly(LOGO,'logo-fill');
+  S.steps.slice(0,shown).forEach((st,i)=>{
+    st.pieces.forEach(p=>{
+      const isNew=fresh&&i===shown-1;
+      const el=lb.poly(p.pts,'pc '+p.c+(isNew?' new':''));
+      if(p.c==='minus')el.setAttribute('fill',lb.hatch);
+    });
+  });
+  S.steps.slice(0,shown).forEach(st=>st.pieces.forEach(p=>{if(p.label){const c=centroid(p.pts);lb.text(c[0],c[1],p.label);}}));
+  if(S.steps.slice(0,shown).some(st=>st.split))lb.line([4,.4],[4,6.6],'split');
+  lb.poly(LOGO,'outline');
+  const last=S.steps[shown-1];
+  if(last)last.dims.forEach(d=>lb.dim(d[0],d[1],d[2],d[3]));
+  $('#logoSrc').textContent=S.src;$('#logoName').textContent=S.name;$('#logoAsk').textContent=S.ask;
+  $('#logoStep').textContent=`Step ${shown} of ${S.steps.length}`;
+  const w=$('#logoWork');
+  if(!shown){w.innerHTML='<li class="empty">Press Next step to start decomposing the logo.</li>';}
+  else{
+    w.innerHTML=S.steps.slice(0,shown).map(st=>`<li class="${st.minus?'minus':''}">${st.plain?'':swatch(st.c)}<span>${st.eq}</span></li>`).join('');
+    if(shown===S.steps.length)w.insertAdjacentHTML('beforeend',`<li class="total"><span>${S.total}</span><span class="big">19 in²</span></li>`);
+  }
+  $('#logoBack').disabled=shown===0;$('#logoNext').disabled=shown===S.steps.length;
+  document.querySelectorAll('#logoChips .chip').forEach((c,i)=>c.setAttribute('aria-pressed',i===strat));
+}
+STRATS.forEach((S,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=S.name;b.onclick=()=>{strat=i;shown=0;renderLogo();};$('#logoChips').appendChild(b);});
+$('#logoNext').onclick=()=>{if(shown<STRATS[strat].steps.length){shown++;renderLogo(true);}};
+$('#logoBack').onclick=()=>{if(shown>0){shown--;renderLogo();}};
+$('#logoAll').onclick=()=>{shown=STRATS[strat].steps.length;renderLogo(true);};
+$('#logoReset').onclick=()=>{shown=0;renderLogo();};
+renderLogo();
+
+/* ---------------- 2. Triangle slide ---------------- */
+const sb=makeBoard($('#slideSvg'),14,8);
+const A=[1,1];let C=[7,1],Pt=[3,5],lockH=true,showPara=false,drag=null;const trail=[];
+function renderSlide(){
+  sb.clear();
+  const b=C[0]-A[0],h=Pt[1]-A[1];
+  if(showPara){
+    let Q=[C[0]+Pt[0]-A[0],Pt[1]],quad=[A,C,Q,Pt];
+    if(Q[0]>14){Q=[A[0]+Pt[0]-C[0],Pt[1]];quad=[A,C,Pt,Q];}
+    sb.poly(quad,'pc ghost');
+  }
+  sb.poly([A,C,Pt],'pc p1');
+  const foot=[Pt[0],A[1]];
+  if(Pt[0]<A[0])sb.line(foot,A,'ext-line');
+  if(Pt[0]>C[0])sb.line(C,foot,'ext-line');
+  const dir=Pt[0]>=C[0]?1:-1;
+  sb.poly([foot,[foot[0]+.28*dir,1],[foot[0]+.28*dir,1.28],[foot[0],1.28]],'ra');
+  sb.dim(Pt,foot,'h = '+h,[-.85*dir,0]);
+  sb.dim(A,C,'b = '+b,[0,-.48]);
+  sb.dot(Pt,'handle',13);sb.dot(C,'handle',13);
+  const ar=b*h/2;
+  $('#slideTri').innerHTML=`½ × ${b} × ${h} = <span class="big" style="font-size:34px">${fmt(ar)} in²</span>`;
+  const pe=$('#slidePara');pe.hidden=!showPara;
+  pe.innerHTML=`<span class="lbl">Two copies make a parallelogram</span><br>${b} × ${h} = ${b*h} in², so one triangle is half: ${fmt(ar)} in²`;
+  const key=`${Pt[0]},${b},${h}`;
+  if(!trail.length||trail[trail.length-1].key!==key){trail.push({key,txt:`b ${b}, h ${h} → ${fmt(ar)}`});if(trail.length>8)trail.shift();}
+  $('#slideTrail').innerHTML=trail.map(t=>`<span>${t.txt}</span>`).join('');
+}
+$('#slideSvg').addEventListener('pointerdown',e=>{
+  const u=sb.units(e);
+  if(Math.hypot(u[0]-Pt[0],u[1]-Pt[1])<.8)drag='P';else if(Math.hypot(u[0]-C[0],u[1]-C[1])<.8)drag='C';else return;
+  $('#slideSvg').setPointerCapture(e.pointerId);e.preventDefault();
+});
+$('#slideSvg').addEventListener('pointermove',e=>{
+  if(!drag)return;const u=sb.units(e);
+  if(drag==='P')Pt=lockH?[clamp(Math.round(u[0]),0,14),Pt[1]]:[clamp(Math.round(u[0]),0,14),clamp(Math.round(u[1]),2,8)];
+  else C=[clamp(Math.round(u[0]),A[0]+1,10),1];
+  renderSlide();
+});
+['pointerup','pointercancel'].forEach(t=>$('#slideSvg').addEventListener(t,()=>drag=null));
+$('#lockBtn').onclick=e=>{lockH=!lockH;e.currentTarget.setAttribute('aria-pressed',lockH);};
+$('#paraBtn').onclick=e=>{showPara=!showPara;e.currentTarget.setAttribute('aria-pressed',showPara);renderSlide();};
+renderSlide();
+
+/* ---------------- 3. Build a polygon ---------------- */
+const bb=makeBoard($('#buildSvg'),12,9);
+const LOGO_B=()=>[[3,7],[7,7],[8,5],[5,2],[2,5]];
+let pts=LOGO_B(),closed=true,reveal=false,showRect=false,hover=null,vdrag=-1;
+function segX(p1,p2,p3,p4){const d=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const d1=d(p3,p4,p1),d2=d(p3,p4,p2),d3=d(p1,p2,p3),d4=d(p1,p2,p4);return((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0));}
+function selfX(ps){const n=ps.length;for(let i=0;i<n;i++)for(let j=i+2;j<n;j++){if(i===0&&j===n-1)continue;if(segX(ps[i],ps[(i+1)%n],ps[j],ps[(j+1)%n]))return true;}return false;}
+function renderBuild(){
+  bb.clear();
+  const bad=closed&&selfX(pts);
+  let bx=null;
+  if(closed&&pts.length>=3){
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    bx={x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};
+    if(showRect){
+      const r=[[bx.x0,bx.y0],[bx.x1,bx.y0],[bx.x1,bx.y1],[bx.x0,bx.y1]];
+      bb.poly(r,'pc minus',{fill:bb.hatch});
+      bb.poly(pts,'pc solid');
+    }
+    bb.poly(pts,'pc p1');
+    if(showRect){
+      bb.dim([bx.x0,bx.y0],[bx.x1,bx.y0],String(bx.x1-bx.x0),[0,-.45]);
+      bb.dim([bx.x1,bx.y0],[bx.x1,bx.y1],String(bx.y1-bx.y0),[.55,0]);
+    }
+  }else if(pts.length){
+    bb.polyline(pts,'openline');
+    if(hover&&!pts.some(p=>same(p,hover)||false)||(hover&&pts.length>=3&&same(hover,pts[0])))bb.line(pts[pts.length-1],hover,'preview');
+  }
+  pts.forEach((p,i)=>bb.dot(p,closed?'handle':'vtx'+(i===0?' first':''),closed?11:(i===0&&pts.length>=3?11:7)));
+  if(!closed&&hover)bb.dot(hover,'vtx',4);
+  $('#buildHelp').textContent=closed?'Drag any red corner to reshape it. The area updates as you go.':(pts.length<3?'Click grid points to place corners.':'Keep clicking corners. Click the red starting corner to close the shape.');
+  const out=$('#buildOut');
+  if(!closed){out.innerHTML=`<span class="lbl">Area</span><div>Close the shape to find its area. Corners so far: ${pts.length}</div>`;}
+  else if(bad){out.innerHTML=`<span class="lbl">Area</span><div class="warn">Two sides cross each other. Drag a corner so the sides don't cross.</div>`;}
+  else{
+    const a=area(pts),R=(bx.x1-bx.x0)*(bx.y1-bx.y0);
+    out.innerHTML=`<span class="lbl">Area of the polygon</span><div><span class="big">${reveal?fmt(a):'?'} in²</span></div>`+
+      (showRect?`<span class="lbl" style="margin-top:6px">Rectangle around it</span><div>${bx.x1-bx.x0} × ${bx.y1-bx.y0} = ${R} in²</div><div class="minus" style="color:var(--minus)">Hatched parts outside: ${reveal?fmt(R-a):'?'} in²</div>${reveal?`<div>${R} − ${fmt(R-a)} = <b>${fmt(a)}</b></div>`:''}`:'');
+  }
+  $('#buildReveal').textContent=reveal?'Hide area':'Reveal area';
+  $('#buildRect').textContent=showRect?'Hide rectangle':'Show rectangle around it';
+}
+const snap=u=>[clamp(Math.round(u[0]),0,12),clamp(Math.round(u[1]),0,9)];
+$('#buildSvg').addEventListener('pointerdown',e=>{
+  const u=bb.units(e),g=snap(u);
+  if(closed){
+    const i=pts.findIndex(p=>Math.hypot(p[0]-u[0],p[1]-u[1])<.6);
+    if(i>=0){vdrag=i;$('#buildSvg').setPointerCapture(e.pointerId);e.preventDefault();}
+    return;
+  }
+  if(pts.length>=3&&same(g,pts[0]))closed=true;
+  else if(!pts.some(p=>same(p,g)))pts.push(g);
+  renderBuild();
+});
+$('#buildSvg').addEventListener('pointermove',e=>{
+  const g=snap(bb.units(e));
+  if(vdrag>=0){if(!same(pts[vdrag],g)){pts[vdrag]=g;renderBuild();}return;}
+  if(!closed&&(!hover||!same(hover,g))){hover=g;renderBuild();}
+});
+['pointerup','pointercancel'].forEach(t=>$('#buildSvg').addEventListener(t,()=>vdrag=-1));
+$('#buildSvg').addEventListener('pointerleave',()=>{if(!closed){hover=null;renderBuild();}});
+$('#buildReveal').onclick=()=>{reveal=!reveal;renderBuild();};
+$('#buildRect').onclick=()=>{showRect=!showRect;renderBuild();};
+$('#buildUndo').onclick=()=>{if(closed)closed=false;else pts.pop();renderBuild();};
+$('#buildClear').onclick=()=>{pts=[];closed=false;reveal=false;renderBuild();};
+$('#buildLogo').onclick=()=>{pts=LOGO_B();closed=true;reveal=false;renderBuild();};
+renderBuild();
+
+/* ---------------- 4. Challenge ---------------- */
+const cb=makeBoard($('#chalSvg'),10,8);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let shape,stage=0;
+function genShape(){
+  for(let t=0;t<500;t++){
+    const w=ri(4,8),h=ri(3,6),cuts={};
+    const order=['BL','BR','TR','TL'].sort(()=>Math.random()-.5).slice(0,ri(2,4));
+    order.forEach(k=>cuts[k]={a:ri(1,w-1),b:ri(1,h-1)});
+    const g=k=>cuts[k]||{a:0,b:0};
+    if(g('BL').a+g('BR').a>w||g('TL').a+g('TR').a>w||g('BL').b+g('TL').b>h||g('BR').b+g('TR').b>h)continue;
+    const ox=Math.floor((10-w)/2),oy=Math.floor((8-h)/2);
+    let p=[];
+    const c=(k,a,b)=>p.push(...a?(cuts[k]?a:[b]):[b]);
+    p.push(...(cuts.BL?[[0,cuts.BL.b],[cuts.BL.a,0]]:[[0,0]]));
+    p.push(...(cuts.BR?[[w-cuts.BR.a,0],[w,cuts.BR.b]]:[[w,0]]));
+    p.push(...(cuts.TR?[[w,h-cuts.TR.b],[w-cuts.TR.a,h]]:[[w,h]]));
+    p.push(...(cuts.TL?[[cuts.TL.a,h],[0,h-cuts.TL.b]]:[[0,h]]));
+    p=p.map(q=>[q[0]+ox,q[1]+oy]).filter((q,i,arr)=>!same(q,arr[(i+1)%arr.length]));
+    const R=w*h,cutSum=Object.values(cuts).reduce((s,q)=>s+q.a*q.b/2,0),A=R-cutSum;
+    if(A<R*.45||selfX(p)||Math.abs(area(p)-A)>1e-9)continue;
+    return {w,h,ox,oy,cuts,pts:p,R,A};
+  }
+}
+const HINTS=['Hint: draw a rectangle','Hint: subtract the corners','Show the answer','Done'];
+function renderChal(fresh){
+  const S=shape,{w,h,ox,oy}=S;cb.clear();
+  if(stage>=1)cb.poly([[ox,oy],[ox+w,oy],[ox+w,oy+h],[ox,oy+h]],'pc rect'+(fresh&&stage===1?' new':''));
+  const corners=[];
+  for(const k of ['BL','BR','TR','TL']){const q=S.cuts[k];if(!q)continue;
+    const x0=ox,x1=ox+w,y0=oy,y1=oy+h;
+    const d={BL:{t:[[x0,y0],[x0+q.a,y0],[x0,y0+q.b]],H:[[x0,y0],[x0+q.a,y0],[0,-.45]],V:[[x0,y0],[x0,y0+q.b],[-.55,0]]},
+             BR:{t:[[x1,y0],[x1-q.a,y0],[x1,y0+q.b]],H:[[x1-q.a,y0],[x1,y0],[0,-.45]],V:[[x1,y0],[x1,y0+q.b],[.55,0]]},
+             TR:{t:[[x1,y1],[x1-q.a,y1],[x1,y1-q.b]],H:[[x1-q.a,y1],[x1,y1],[0,.45]],V:[[x1,y1-q.b],[x1,y1],[.55,0]]},
+             TL:{t:[[x0,y1],[x0+q.a,y1],[x0,y1-q.b]],H:[[x0,y1],[x0+q.a,y1],[0,.45]],V:[[x0,y1-q.b],[x0,y1],[-.55,0]]}}[k];
+    corners.push({...d,q});
+  }
+  if(stage>=2)corners.forEach(c=>cb.poly(c.t,'pc minus'+(fresh&&stage===2?' new':''),{fill:cb.hatch}));
+  cb.poly(S.pts,'pc p3');
+  cb.poly(S.pts,'outline');
+  if(stage===1){cb.dim([ox,oy],[ox+w,oy],String(w),[0,-.45]);cb.dim([ox+w,oy],[ox+w,oy+h],String(h),[.55,0]);}
+  if(stage>=2)corners.forEach(c=>{cb.dim(c.H[0],c.H[1],String(c.q.a),c.H[2]);cb.dim(c.V[0],c.V[1],String(c.q.b),c.V[2]);});
+  const wk=$('#chalWork');let html='';
+  if(stage===0)html='<li class="empty">Count carefully. Look for a rectangle and the pieces you would need to take away.</li>';
+  if(stage>=1)html+=`<li>${swatch('ink')}<span>Rectangle: ${w} × ${h} = <b>${S.R}</b></span></li>`;
+  if(stage>=2)corners.forEach(c=>html+=`<li class="minus">${swatch('minus')}<span>− corner: ½ × ${c.q.a} × ${c.q.b} = <b>${fmt(c.q.a*c.q.b/2)}</b></span></li>`);
+  if(stage>=3)html+=`<li class="total"><span>${S.R} − ${corners.map(c=>fmt(c.q.a*c.q.b/2)).join(' − ')} =</span><span class="big">${fmt(S.A)} in²</span></li>`;
+  wk.innerHTML=html;
+  const nb=$('#chalNext');nb.textContent=HINTS[stage];nb.disabled=stage>=3;
+}
+$('#chalNext').onclick=()=>{if(stage<3){stage++;renderChal(true);}};
+$('#chalNew').onclick=()=>{shape=genShape();stage=0;renderChal();};
+shape=genShape();renderChal();
+
+/* ---------------- Tabs ---------------- */
+const VIEWS=['logo','slide','build','challenge'];
+function show(v){
+  if(!VIEWS.includes(v))v='logo';
+  document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===v));
+  current=v;
+}
+let current='logo';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{try{location.hash=b.dataset.tab;}catch(e){}show(b.dataset.tab);});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+document.addEventListener('keydown',e=>{
+  if(current!=='logo'||e.target.closest('input,textarea'))return;
+  if(e.key==='ArrowRight'||(e.key===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();$('#logoNext').click();}
+  if(e.key==='ArrowLeft'){e.preventDefault();$('#logoBack').click();}
+});
+</script>
+
+</body></html>
